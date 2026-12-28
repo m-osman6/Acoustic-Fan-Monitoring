@@ -1,0 +1,318 @@
+ACOUSTIC FAN MONITORING — TEST RESULTS RECORD
+PDE3117 | NVIDIA Jetson Orin Nano | Results collected up to 25 December 2026
+========================================================================
+Purpose: consolidated evidence from the reported tests and terminal outputs.
+This is a results record for use when writing the engineering logbook, not
+a finished logbook. Percentages are as reported, rounded to two decimals.
+
+1. DATASET AND TEST SETUP
+------------------------------------------------------------------------
+Initial development dataset: 1,200 augmented samples derived from six
+original audio examples. These are not 1,200 independent recordings.
+
+Improved dataset: 80 genuine recordings (20 per OFF, LOW, MEDIUM, HIGH).
+Recording length: 10 seconds.
+Analysis window: 2 seconds; hop: 1 second; 9 overlapping windows/recording.
+Total feature rows: 720.
+Training partition: 64 recordings, 576 windows.
+Original held-out test: 16 recordings, 144 windows (36 per fan mode).
+Partitioning was performed at recording level to avoid sharing overlapping
+windows from the same recording across training and testing.
+
+Unseen dataset: 40 additional recordings, 360 windows.
+Quiet: 20 recordings, 180 windows; noisy: 20 recordings, 180 windows.
+Each condition: 5 recordings per fan mode, 45 windows per fan mode.
+Across both conditions: 90 windows per fan mode.
+The unseen recordings were not used for the original model training.
+
+Features: RMS, low energy (20–500 Hz), mid energy (500–2,000 Hz),
+high energy (2,000–8,000 Hz), dominant frequency.
+Audio resampled to 16,000 Hz; Welch spectrum nperseg=8192
+(frequency-bin spacing approximately 1.953125 Hz).
+
+Models: Random Forest, Decision Tree, SVM, KNN, Logistic Regression.
+RMS-only baseline: nearest RMS reference value from training data
+(non-machine-learning comparison as defined in this project).
+
+2. ORIGINAL HELD-OUT TEST — MODEL COMPARISON
+------------------------------------------------------------------------
+Method                  Accuracy     Correct/144    Incorrect
+Random Forest           100.00%      144             0
+Decision Tree           100.00%      144             0
+SVM                      98.61%      142             2
+KNN                      97.92%      141             3
+Logistic Regression     100.00%      144             0
+RMS-only baseline        98.61%      142             2
+
+Original SVM classification report (rounded):
+Class     Precision   Recall   F1-score   Support
+HIGH           1.00     1.00       1.00        36
+LOW            1.00     0.97       0.99        36
+MEDIUM         0.97     1.00       0.99        36
+OFF            0.97     0.97       0.97        36
+Macro avg      0.99     0.99       0.99       144
+Weighted avg   0.99     0.99       0.99       144
+
+Original KNN classification report (rounded):
+Class     Precision   Recall   F1-score   Support
+HIGH           1.00     0.97       0.99        36
+LOW            1.00     0.97       0.99        36
+MEDIUM         0.92     1.00       0.96        36
+OFF            1.00     0.97       0.99        36
+Macro avg      0.98     0.98       0.98       144
+Weighted avg   0.98     0.98       0.98       144
+
+Original Logistic Regression classification report:
+All four classes: precision=1.00, recall=1.00, F1=1.00, support=36.
+Macro and weighted averages: 1.00; support=144.
+
+Original RMS baseline classification report (rounded):
+Class     Precision   Recall   F1-score   Support
+HIGH           1.00     1.00       1.00        36
+LOW            0.95     1.00       0.97        36
+MEDIUM         1.00     1.00       1.00        36
+OFF            1.00     0.94       0.97        36
+Macro avg      0.99     0.99       0.99       144
+Weighted avg   0.99     0.99       0.99       144
+
+RMS baseline training reference values:
+OFF     0.001892
+LOW     0.007926
+MEDIUM  0.023389
+HIGH    0.043881
+
+Original RMS baseline confusion matrix:
+Rows = actual mode; columns = predicted mode.
+             OFF   LOW  MEDIUM  HIGH
+OFF           34     2       0     0
+LOW            0    36       0     0
+MEDIUM         0     0      36     0
+HIGH           0     0       0    36
+
+Interpretation note: these high held-out scores reflect the original
+recording conditions. They do not establish equivalent live performance.
+
+3. INDEPENDENT UNSEEN DATASET — MODEL COMPARISON
+------------------------------------------------------------------------
+Method                  Quiet %    Noisy %    Overall %    Correct/360
+Random Forest             81.67      72.78        77.22           278
+Decision Tree             81.11      58.33        69.72           251
+SVM                       68.89      41.67        55.28           199
+KNN                       75.56      50.56        63.06           227
+Logistic Regression       53.89      53.33        53.61           193
+RMS-only baseline         75.56      37.22        56.39           203
+
+Derived observations:
+- Random Forest: 147/180 correct in quiet; 131/180 correct in noise.
+- Random Forest achieved the highest accuracy in both conditions.
+- RF quiet-to-noisy drop: 8.89 percentage points.
+- RF noisy accuracy advantage over RMS baseline: 35.56 percentage points.
+- RF overall advantage over Decision Tree: 7.50 percentage points.
+- RF original held-out to unseen overall drop: 22.78 percentage points.
+- Percentages are window-level, not independent recording-level accuracy.
+
+Source outputs: test_unseen_models.py; unseen_model_comparison.csv;
+unseen_predictions.csv (filenames reported by the program).
+
+4. UNSEEN DATASET — CONFUSION MATRICES
+------------------------------------------------------------------------
+All matrices: actual modes in rows, predicted modes in columns.
+Each row totals 90 windows; each matrix totals 360 windows.
+
+RANDOM FOREST
+             OFF   LOW  MEDIUM  HIGH
+OFF           74    16       0     0
+LOW            0    85       5     0
+MEDIUM         0     3      61    26
+HIGH           0    11      21    58
+
+DECISION TREE
+             OFF   LOW  MEDIUM  HIGH
+OFF           78    12       0     0
+LOW            5    72       7     6
+MEDIUM         9     7      16    58
+HIGH           0     0       5    85
+
+SVM
+             OFF   LOW  MEDIUM  HIGH
+OFF           53    21      15     1
+LOW            0    69      16     5
+MEDIUM         0    29       4    57
+HIGH           0     1      16    73
+
+KNN
+             OFF   LOW  MEDIUM  HIGH
+OFF           57    17      16     0
+LOW            0    79      10     1
+MEDIUM         0    28       7    55
+HIGH           0     0       6    84
+
+LOGISTIC REGRESSION
+             OFF   LOW  MEDIUM  HIGH
+OFF           68    21       1     0
+LOW            0    85       4     1
+MEDIUM         0    40       0    50
+HIGH           0    40      10    40
+
+RMS BASELINE
+             OFF   LOW  MEDIUM  HIGH
+OFF           44    46       0     0
+LOW            0    47      43     0
+MEDIUM         0     0      68    22
+HIGH           0     0      46    44
+
+RF class recall on unseen data (derived from matrix):
+OFF 82.22%; LOW 94.44%; MEDIUM 67.78%; HIGH 64.44%.
+Most notable RF confusions: MEDIUM → HIGH (26); HIGH → MEDIUM (21);
+OFF → LOW (16). These identify areas to improve.
+
+5. HYBRID SYSTEM EVALUATION — REPLAY OF UNSEEN RECORDINGS
+------------------------------------------------------------------------
+Metric                              Quiet       Noisy      Overall
+Total windows                         180         180          360
+Raw Random Forest accuracy         81.67%      72.78%       77.22%
+Last confirmed mode accuracy       30.00%       0.00%       15.00%
+Accuracy when confirmed           100.00%       0.00%       95.92%
+Confirmation coverage              26.11%       1.11%       13.61%
+Correct confirmations                  47           0           47
+Incorrect confirmations                 0           2            2
+Unconfirmed windows                   133         178          311
+Noise warning rate                 21.11%      67.22%       44.17%
+
+IMPORTANT:
+95.92% = 47 correct out of 49 windows with CONFIRMED status.
+It is NOT the accuracy across all 360 test windows.
+Only 13.61% of all windows were confirmed; 86.39% were unconfirmed.
+Neither of the two noisy confirmations was correct.
+The hybrid evaluation resets its state for each recording; recorded audio
+replay does not measure actual live transition latency or audio overflow.
+Noise-warning rates are for the quiet/noisy recording conditions, not
+independently verified per-window noise-detection sensitivity/specificity.
+
+Source: test_hybrid_system.py; hybrid_system_results.csv.
+
+6. HYBRID SYSTEM — DIAGNOSTIC ANALYSIS
+------------------------------------------------------------------------
+Status by condition:
+Condition      CONFIRMED   CONFIRMING   UNCERTAIN
+NOISY                  2           19         159
+QUIET                 47           28         105
+TOTAL                 49           47         264
+
+Status by actual fan mode:
+Mode           CONFIRMED   CONFIRMING   UNCERTAIN
+HIGH                   0            8          82
+LOW                   30           10          50
+MEDIUM                 2           15          73
+OFF                   17           14          59
+
+Noise warnings by condition and actual fan mode:
+Condition    Mode       No warning    Warning
+NOISY        HIGH               32         13
+NOISY        LOW                 4         41
+NOISY        MEDIUM             14         31
+NOISY        OFF                 9         36
+QUIET        HIGH               33         12
+QUIET        LOW                40          5
+QUIET        MEDIUM             28         17
+QUIET        OFF                41          4
+
+Primary reasons for rejected predictions (mutually exclusive categories):
+Condition  Confirmed  Frequency failed  Noise exceeded  Waiting
+NOISY              2                38             121       19
+QUIET             47                67              38       28
+TOTAL             49               105             159       47
+
+Rejection reasons by actual fan mode:
+Mode       Confirmed  Frequency failed  Noise exceeded  Waiting
+HIGH               0                57              25        8
+LOW               30                 4              46       10
+MEDIUM             2                25              48       15
+OFF               17                19              40       14
+
+Main findings: noise threshold exceeded was the primary rejection reason
+in 159 windows. Frequency verification was the primary rejection reason
+in 105 windows (57 for HIGH alone). Rules are too restrictive in these
+conditions, particularly for HIGH and MEDIUM. Any retuning on these
+recordings should be followed by evaluation on fresh unseen recordings.
+
+Source: analyse_hybrid.py.
+
+7. MODEL INFERENCE LATENCY
+------------------------------------------------------------------------
+360 individual predictions per model. Units = milliseconds (ms).
+
+Method                  Average     Median      95th pct    Maximum
+Random Forest            17.194     17.055        18.481     23.049
+Decision Tree             1.335      1.330         1.410      1.496
+SVM                       2.051      2.031         2.199      2.285
+KNN                       5.009      4.419         8.257     18.820
+Logistic Regression       2.230      2.187         2.531      3.395
+
+Random Forest is about 12.9 times slower than Decision Tree on average,
+but its average prediction time is about 1.72% of a 1,000 ms hop interval.
+This measures model.predict only, not microphone acquisition, resampling,
+Welch feature extraction, separate probability calls, noise verification,
+confirmation delays or end-to-end system response.
+
+Source: test_model_latency.py; model_latency_results.csv.
+
+8. LIVE TRANSITION RESPONSE TIME — MANUAL STOPWATCH
+------------------------------------------------------------------------
+Fan transition         Trial 1   Trial 2   Trial 3   Mean
+OFF → LOW               1.23 s    1.28 s    1.34 s   1.28 s
+LOW → MEDIUM            1.52 s    1.65 s    1.32 s   1.50 s
+MEDIUM → HIGH           1.20 s    1.30 s    1.22 s   1.24 s
+HIGH → OFF              2.30 s    2.40 s    2.30 s   2.33 s
+
+All 12 trials have numerical readings; no failure was reported.
+Overall mean: 1.5883 s (approximately 1.59 s).
+Fastest: 1.20 s; slowest: 2.40 s.
+Source: manually reported stopwatch measurements.
+
+PROVISIONAL: The endpoint of these timings has not been verified.
+The previous live code used consecutive verified predictions, sometimes
+five following confirmed OFF. Several timings are shorter than expected
+for that logic with a one-second hop. Determine whether the stopwatch was
+stopped at the raw displayed prediction or the confirmed mode-change alert.
+Do not present these as confirmed end-to-end response times, or as
+12 successful confirmed changes, until the endpoint has been checked.
+
+9. CONFIGURATION REFERENCES — NOISE AND FREQUENCY VERIFICATION
+------------------------------------------------------------------------
+Measured noise thresholds from the previously reported settings:
+Mode          RMS           Mid energy       High energy
+OFF           0.0092043691  0.0000055183     0.0000001136
+LOW           0.0189863475  0.0001263349     0.0000063101
+MEDIUM        0.0515393415  0.0003798401     0.0000154297
+HIGH          0.0979382172  0.0011919463     0.0000128549
+
+Calculated as the larger of twice the mode-specific training 95th
+percentile and the relevant minimum (RMS 0.0001; energy 1e-10).
+
+Characteristic fan frequencies checked (Hz):
+LOW:     35, 285, 875, 1080
+MEDIUM:  67, 735, 890
+HIGH:    87, 520, 780, 1040
+Frequency tolerance: +/-10 Hz.
+Peak prominence: peak power at least 4 times surrounding median power.
+Normal verification: at least two matching peaks, with special transition
+rules in the live code. These are configuration values, not accuracy tests.
+
+10. COMPLETION STATUS
+------------------------------------------------------------------------
+Completed:
+  Original held-out model comparison, RMS baseline, unseen recordings,
+  quiet/noisy comparisons, confusion matrices, hybrid evaluation,
+  rejection analysis, model inference latency.
+
+Collected, but qualification needed:
+  Manual transition timings (confirm endpoint).
+  Not yet completed:
+  Continuous reliability test (e.g., 10–15 minutes, record overflows,
+  false alerts, crashes and missed mode changes).
+  Fresh independent evaluation if the hybrid rules are retuned.
+Not yet completed:
+  Continuous reliability test (e.g., 10–15 minutes, record overflows,
+  false alerts, crashes and missed mode changes).
+  Fresh independent evaluation if the hybrid rules are retuned.
