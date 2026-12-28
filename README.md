@@ -19,6 +19,22 @@ The monitoring system combines machine learning with digital signal processing, 
 - NVIDIA Jetson Orin Nano
 - USB FHD webcam with microphone
 - Four-mode electric fan
+## Arduino Fan Control System
+
+The Arduino controls the fan using an L293D motor driver and Pulse Width Modulation (PWM).
+
+| Operating Mode | PWM Value | LED Indicator |
+|---|---:|---|
+| OFF | 0 | All LEDs off |
+| LOW | 100 | Red |
+| MEDIUM | 180 | Yellow |
+| HIGH | 255 | Blue |
+
+Three push buttons allow the operator to select the fan speed. A three-second motor shutdown is implemented between running-speed changes.
+
+The Arduino controls the physical fan independently, while the NVIDIA Jetson Orin Nano identifies the operating mode through acoustic signal processing and machine learning.
+
+[View Arduino source code](hardware/fan_controller.ino)
 
 ## Software
 
