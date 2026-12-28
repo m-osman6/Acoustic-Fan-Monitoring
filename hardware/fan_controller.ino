@@ -1,5 +1,5 @@
 
-// 3-Speed Fan + 3 LEDs + L293D
+// 3-Speed Fan + 3 LEDs + L293D 
 
 // Buttons
 const int button1 = 2;
